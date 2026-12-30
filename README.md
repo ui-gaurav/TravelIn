@@ -24,6 +24,7 @@
 - [Lighthouse Scores](#lighthouse-scores)
 - [Known Limitations](#known-limitations)
 - [Future Improvements](#future-improvements)
+- [Team](#team)
 - [Project Info](#project-info)
 
 ---
@@ -33,11 +34,11 @@
 **TravelIn** is a client-side travel discovery platform. Users can:
 
 - 🔍 Search flights between any two cities with live prices
-- 🏨 Browse hotel listings at their destination
+- 🏨 Browse nearby hotel listings at their destination
 - 🌤️ See real-time weather at the destination
 - 💰 Get an instant trip cost estimate (cheapest flight + avg hotel/night)
 
-Built as a **2nd semester micro project** at **MITS Gwalior** — but engineered to production-level standards with live APIs, a Lighthouse performance score of **96**, and a perfect SEO score of **100**.
+Built as a **2nd semester micro project** at **MITS Gwalior** — engineered with live APIs, a Lighthouse performance score of **96**, and a perfect SEO score of **100**.
 
 ---
 
@@ -45,16 +46,16 @@ Built as a **2nd semester micro project** at **MITS Gwalior** — but engineered
 
 | Feature | Description |
 |---|---|
-| 🔍 **Live Flight Search** | Real-time Google Flights data via SerpAPI |
-| 🏨 **Hotel Discovery** | Live Google Hotels listings with ratings, reviews & nightly pricing |
+| 🔍 **Live Flight Search** | Flight fares, airlines, stops, durations & booking links via **Travelpayouts Aviasales API** |
+| 🏨 **Hotel Discovery** | Nearby hotel listings with city geocoding, star ratings & estimated nightly pricing via **Geoapify Places API** |
 | 🌤️ **Destination Weather** | Current weather badge pulled from OpenWeatherMap |
 | 💰 **Trip Cost Estimator** | Auto-calculates cheapest flight + avg hotel cost |
 | 🏙️ **Dynamic Destination Hero** | City photo from Unsplash based on destination name |
 | 🌙 **Dark / Light Mode** | Theme toggle with smooth transition |
-| 💱 **Currency Display** | Prices in INR (₹) with selector |
+| 💱 **Currency Display** | Prices converted across INR (₹), USD ($), EUR (€), and GBP (£) |
 | 📤 **Share Trip** | Shareable results link |
 | ✈️ **One-way & Round-trip** | Supports both trip types |
-| 🔎 **Airport Autocomplete** | City/airport search powered by SerpAPI |
+| 🔎 **Airport Autocomplete** | City/airport search for origin & destination |
 
 ---
 
@@ -63,7 +64,7 @@ Built as a **2nd semester micro project** at **MITS Gwalior** — but engineered
 ```
 Frontend     →  HTML5, CSS3, Vanilla JavaScript
 Deployment   →  Vercel
-APIs         →  SerpAPI · OpenWeatherMap · Unsplash
+APIs         →  Travelpayouts Aviasales · Geoapify Places · OpenWeatherMap · Unsplash
 Routing      →  URL Query Parameters (URLSearchParams)
 Proxy        →  /api/ serverless functions (Vercel)
 ```
@@ -86,13 +87,14 @@ TravelIn/
 ├── home.css                     # Home/search page styles
 ├── api.css                      # Results page styles
 │
-├── script.js                    # Landing page interactions
+├── script.js                    # Results page logic (flights, hotels, weather, currency)
 ├── search.js                    # Autocomplete & search form logic
 ├── config.js                    # API config / constants
 ├── proxy.js                     # Client-side proxy helper
 │
 ├── api/                         # Vercel serverless functions (API proxy)
-│   └── ...                      # Secure API key handlers
+│   ├── flights.js               # Travelpayouts Aviasales Data API proxy
+│   └── hotels.js                # Geoapify Geocoding + Places API proxy
 │
 ├── travelinhero.avif            # Hero image (landing page)
 ├── traveliniconplane.svg        # Plane icon (branding)
@@ -104,24 +106,30 @@ TravelIn/
 ```
 
 > **Why the `/api` folder?**
-> API keys are never exposed in client-side JS. Vercel serverless functions in `/api` act as a secure proxy — the browser calls `/api/flights`, which then calls SerpAPI server-side with the key hidden.
+> API keys (`TRAVELPAYOUTS_TOKEN` and `GEOAPIFY_API_KEY`) are never exposed in client-side JS. Vercel serverless functions in `/api` act as a secure proxy — the browser calls `/api/flights` and `/api/hotels`, which call the upstream APIs server-side with keys stored in Vercel Environment Variables.
 
 ---
 
 ## 🔌 APIs Used
 
-### 1. 🔍 SerpAPI — Google Flights & Hotels
-- Queries **Google Flights** for real-time flight prices, airlines, durations
-- Queries **Google Hotels** for listings with ratings, reviews, and nightly rates
-- Accessed securely through Vercel `/api` serverless proxy
+### 1. ✈️ Travelpayouts Aviasales Data API (`/api/flights`)
+- Queries `aviasales/v3/prices_for_dates` for flight fares, airlines, durations, stops, and booking links
+- Falls back to month-level (`YYYY-MM`) search when an exact date returns no cached offers
+- Secured server-side with `TRAVELPAYOUTS_TOKEN`
 
-### 2. 🌤️ OpenWeatherMap
+### 2. 🏨 Geoapify Places & Geocoding API (`/api/hotels`)
+- Geocodes the destination city name into coordinates (`v1/geocode/search`)
+- Queries nearby hotels using `v2/places` (`categories=accommodation.hotel`)
+- Computes estimated USD nightly rates by star rating for the Trip Summary calculator
+- Secured server-side with `GEOAPIFY_API_KEY`
+
+### 3. 🌤️ OpenWeatherMap
 - Fetches **current weather** for the destination city
 - Displayed as a badge on the results hero (e.g. *"40°C, Clouds"*)
 
-### 3. 🖼️ Unsplash
+### 4. 🖼️ Unsplash
 - Fetches a **high-quality city photo** based on destination name
-- Used as the dynamic background on the results page hero
+- Used as the dynamic background on the results page hero and fallback hotel cards
 
 ---
 
@@ -135,23 +143,22 @@ Form data encoded into URL query string
 api.html reads params via URLSearchParams
             ↓
 Parallel fetch calls fired to /api/* serverless routes
-  ├── /api → SerpAPI Google Flights   →  Flight cards
-  ├── /api → SerpAPI Google Hotels    →  Hotel cards
-  ├── OpenWeatherMap API              →  Weather badge
-  └── Unsplash API                    →  Hero image
+  ├── /api/flights  → Travelpayouts Aviasales  → Flight cards
+  ├── /api/hotels   → Geoapify Places          → Hotel cards
+  ├── OpenWeatherMap API                       → Weather badge
+  └── Unsplash API                             → Hero image
             ↓
-DOM updated dynamically with real results
+DOM updated dynamically with live results
 ```
 
 ### Example URL
 ```
 /api.html
-  ?origin=DXB&originName=Dubai
-  &dest=DEL&destName=New+Delhi
-  &date=2026-04-17
-  &originSkyId=DXB&originEntityId=95673643
-  &destSkyId=DEL&destEntityId=95673567
-  &destHotelEntityId=27536952
+  ?origin=DEL&originName=New+Delhi
+  &dest=BOM&destName=Mumbai
+  &date=2027-01-01
+  &originSkyId=DEL&originEntityId=95673567
+  &destSkyId=BOM
   &tripType=one-way&passengers=1
 ```
 
@@ -166,17 +173,17 @@ DOM updated dynamically with real results
 ### `home.html` — Search
 - Persistent navbar with embedded flight search form
 - One-way / Round-trip toggle
-- Airport autocomplete (SerpAPI)
+- Airport autocomplete
 - Date picker + passenger counter
 - Popular routes, features section, about section
 
 ### `api.html` — Results
 - Destination hero with Unsplash photo + live weather
 - **Trip summary bar** — cheapest flight · avg hotel/night · total trip cost
-- Flight cards — airline logo, times, duration, direct badge, price, Book CTA
-- Hotel cards — photo, name, star rating, review score + count, price/night, View Rooms CTA
+- Flight cards — airline logo, flight number, times, duration, direct/stops badge, price, Book CTA
+- Hotel cards — photo, name, star rating, review score + count, estimated price/night, View Rooms CTA
 - Flights ↔ Hotels tab switcher
-- Currency selector · Share button · Back button
+- Currency selector (`USD`, `INR`, `EUR`, `GBP`) · Share button · Back button
 
 ---
 
@@ -197,23 +204,31 @@ DOM updated dynamically with real results
 
 | Issue | Details |
 |---|---|
-| Generic hotel images | Unsplash returns city/airport photos — property images need a paid hotel image API |
-| Airport-area hotels | Google Hotels entity ID is airport-based — needs city-center entity ID for broader results |
-| Currency symbol flicker | Race condition: INR symbol sometimes renders as `$` before state initializes |
+| Estimated hotel pricing | Geoapify Places returns real hotels and locations, not live nightly room rates — prices are estimated by star rating |
+| Generic / duplicate hotel images | Unsplash fallback queries can return repeated or generic travel photos |
+| Rating badge scale | Hotel rating badge currently displays `/10` while scores from `api/hotels.js` are on a `/5` scale |
+| Legacy price calendar call | `renderPriceCalendar()` in `script.js` still calls the deprecated RapidAPI Sky Scrapper endpoint (`403` in console) |
 | No sorting / filtering | Flights can't be sorted by price or duration yet |
-| Privacy Policy | Footer link is a placeholder — page not yet created |
 
 ---
 
 ## 🚀 Future Improvements
 
-- [ ] Fix currency symbol race condition (initialize `₹` before fetch)
-- [ ] Use city-center hotel entity IDs for broader hotel results
+- [ ] Complete UI/UX website redesign (tracked in Issue #1)
+- [ ] Fix hotel rating badge scale (`/5` instead of `/10`) and deduplicate fallback imagery
+- [ ] Remove legacy `renderPriceCalendar()` RapidAPI call
 - [ ] Flight sorting — by price · duration · departure time
-- [ ] Round-trip results rendering
-- [ ] Skeleton loading cards during API fetch
-- [ ] Cookie consent banner
 - [ ] Mobile-optimized navbar search bar
+
+---
+
+## 👥 Team
+
+| Name | GitHub |
+|---|---|
+| **Gaurav Arya** | [@ui-gaurav](https://github.com/ui-gaurav) |
+| **Manshi Gupta** | [@ui-manshi](https://github.com/ui-manshi) |
+| **Kashish Gurjar** | [@kashishcodes13](https://github.com/kashishcodes13) |
 
 ---
 
@@ -221,7 +236,7 @@ DOM updated dynamically with real results
 
 | | |
 |---|---|
-| **Type** | Micro Project |
+| **Type** | Micro Project (Team of 3) |
 | **Semester** | 2nd Semester |
 | **Institute** | Madhav Institute of Technology & Science (MITS), Gwalior |
 | **Deployed on** | Vercel |
@@ -234,7 +249,8 @@ DOM updated dynamically with real results
 
 | Service | Usage |
 |---|---|
-| [SerpAPI](https://serpapi.com) | Google Flights & Hotels data |
+| [Travelpayouts Aviasales](https://www.travelpayouts.com) | Flight fares, routes, durations & booking links |
+| [Geoapify](https://www.geoapify.com) | City geocoding & nearby hotel listings |
 | [OpenWeatherMap](https://openweathermap.org) | Live destination weather |
 | [Unsplash](https://unsplash.com) | Destination photography |
 | [Vercel](https://vercel.com) | Hosting + serverless API proxy |
@@ -251,4 +267,4 @@ DOM updated dynamically with real results
 
 ## License
 
-MIT © 2026 Gaurav Arya. See [LICENSE](LICENSE).
+MIT © 2026 Gaurav Arya, Manshi Gupta & Kashish Gurjar. See [LICENSE](LICENSE).
