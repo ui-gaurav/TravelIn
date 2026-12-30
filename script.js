@@ -1,4 +1,3 @@
-
 let cheapestFlight = 0;
 let averageHotel   = 0;
 
@@ -8,6 +7,21 @@ function getQueryParam(p) {
 
 const RATES   = { USD: 1, INR: 90.58, EUR: 0.93, GBP: 0.79 };
 const SYMBOLS = { USD: "$", INR: "₹", EUR: "€", GBP: "£" };
+
+const AIRLINE_NAMES = {
+  "6E": "IndiGo",
+  "QP": "Akasa Air",
+  "AI": "Air India",
+  "IX": "Air India Express",
+  "SG": "SpiceJet",
+  "UK": "Vistara",
+  "G8": "Go First",
+  "EK": "Emirates",
+  "QR": "Qatar Airways",
+  "EY": "Etihad Airways",
+  "LH": "Lufthansa",
+  "BA": "British Airways",
+};
 
 function updateTripTotal() {
   const currencyEl = document.getElementById("currency-choice");
@@ -19,8 +33,8 @@ function updateTripTotal() {
   const symbol   = SYMBOLS[currency] || "$";
 
   if (cheapestFlight > 0 && summaryBar) {
-    const fAmt     = cheapestFlight * rate;
-    const hAmt     = averageHotel   * rate;
+    const fAmt = cheapestFlight * rate;
+    const hAmt = averageHotel   * rate;
     summaryBar.style.display = "flex";
     document.getElementById("min-flight-price").innerText = `${symbol}${fAmt.toFixed(0)}`;
     document.getElementById("avg-hotel-price").innerText  = averageHotel > 0 ? `${symbol}${hAmt.toFixed(0)}` : "N/A";
@@ -28,17 +42,17 @@ function updateTripTotal() {
   }
 
   document.querySelectorAll('.price-tag').forEach(tag => {
-     const usd = tag.getAttribute('data-usd');
-     if (usd && parseFloat(usd) > 0) {
-       const converted = (parseFloat(usd) * rate).toFixed(0);
-       const sub = tag.innerHTML.includes('/night') ? '<sub>/night</sub>' : '<sub>/person</sub>';
-       tag.innerHTML = `${symbol}${converted}${sub}`;
-     }
+    const usd = tag.getAttribute('data-usd');
+    if (usd && parseFloat(usd) > 0) {
+      const converted = (parseFloat(usd) * rate).toFixed(0);
+      const sub = tag.innerHTML.includes('/night') ? '<sub>/night</sub>' : '<sub>/person</sub>';
+      tag.innerHTML = `${symbol}${converted}${sub}`;
+    }
   });
 
   document.querySelectorAll('.cal-price').forEach(tag => {
-     const usd = tag.getAttribute('data-usd');
-     if (usd) tag.innerHTML = `${symbol}${(parseFloat(usd) * rate).toFixed(0)}`;
+    const usd = tag.getAttribute('data-usd');
+    if (usd) tag.innerHTML = `${symbol}${(parseFloat(usd) * rate).toFixed(0)}`;
   });
 }
 
@@ -55,10 +69,10 @@ function showResultToast(msg) {
   const t = document.createElement("div");
   t.textContent = msg;
   Object.assign(t.style, {
-    position:"fixed", bottom:"30px", left:"50%", transform:"translateX(-50%)",
-    background:"#003580", color:"#fff", padding:"12px 28px", borderRadius:"30px",
-    fontFamily:"'Poppins',sans-serif", fontWeight:"600", fontSize:"0.9rem",
-    zIndex:"99999", boxShadow:"0 8px 24px rgba(0,0,0,0.25)"
+    position: "fixed", bottom: "30px", left: "50%", transform: "translateX(-50%)",
+    background: "#003580", color: "#fff", padding: "12px 28px", borderRadius: "30px",
+    fontFamily: "'Poppins',sans-serif", fontWeight: "600", fontSize: "0.9rem",
+    zIndex: "99999", boxShadow: "0 8px 24px rgba(0,0,0,0.25)"
   });
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3000);
@@ -108,38 +122,37 @@ async function renderDestHero(cityName, origin, dest, date, passengers, tripType
 
   fetchWeather(cityName).then(data => {
     const targetDate = new Date(date).toISOString().split('T')[0];
-    const forecasts = data.list || [];
+    const forecasts  = data.list || [];
 
     let matched = forecasts.find(f => f.dt_txt.startsWith(targetDate) && f.dt_txt.includes("12:00"));
     if (!matched) matched = forecasts.find(f => f.dt_txt.startsWith(targetDate));
-
     if (!matched) matched = forecasts[0];
 
     if (matched) {
-       const icon = matched.weather[0].icon;
-       const condition = matched.weather[0].main;
-       const temp = Math.round(matched.main.temp);
-       const isExactDate = matched.dt_txt.startsWith(targetDate);
-       const datePrefix = isExactDate ? "" : "Current: ";
+      const icon        = matched.weather[0].icon;
+      const condition   = matched.weather[0].main;
+      const temp        = Math.round(matched.main.temp);
+      const isExactDate = matched.dt_txt.startsWith(targetDate);
+      const datePrefix  = isExactDate ? "" : "Current: ";
 
-       document.getElementById("weather-badge").innerHTML = `
-         <img src="https://openweathermap.org/img/wn/${icon}.png" style="width:24px;height:24px;margin-left:-6px;" alt="${condition}">
-         <span>${datePrefix}${temp}°C, ${condition}</span>
-       `;
+      document.getElementById("weather-badge").innerHTML = `
+        <img src="https://openweathermap.org/img/wn/${icon}.png" style="width:24px;height:24px;margin-left:-6px;" alt="${condition}">
+        <span>${datePrefix}${temp}°C, ${condition}</span>
+      `;
     }
   }).catch(e => {
-     document.getElementById("weather-badge").style.display = "none";
-     console.error("Weather error:", e);
+    document.getElementById("weather-badge").style.display = "none";
+    console.error("Weather error:", e);
   });
 
   const photoUrl = await getDestinationPhoto(`${cityName} travel landmark`, 1400);
   if (photoUrl) {
-    const img    = document.createElement("img");
-    img.src      = photoUrl;
-    img.alt      = cityName;
+    const img     = document.createElement("img");
+    img.src       = photoUrl;
+    img.alt       = cityName;
     img.className = "dest-bg";
-    img.loading  = "lazy";
-    img.onload   = () => img.classList.add("loaded");
+    img.loading   = "lazy";
+    img.onload    = () => img.classList.add("loaded");
     hero.prepend(img);
   }
 }
@@ -147,7 +160,7 @@ async function renderDestHero(cityName, origin, dest, date, passengers, tripType
 function formatDisplayDate(dateStr) {
   if (!dateStr) return "";
   const d = new Date(dateStr + "T00:00:00");
-  return d.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"2-digit" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" });
 }
 
 async function renderPriceCalendar(originSkyId, originEntityId, destSkyId, destEntityId, activeDate) {
@@ -166,8 +179,8 @@ async function renderPriceCalendar(originSkyId, originEntityId, destSkyId, destE
     const days = json.data?.flights?.days;
     if (!days || days.length === 0) return;
 
-    const activeDateObj  = new Date(activeDate);
-    const nearbyDays     = days
+    const activeDateObj = new Date(activeDate);
+    const nearbyDays    = days
       .filter(d => {
         const diff = Math.abs(new Date(d.day) - activeDateObj) / 86400000;
         return diff <= 7;
@@ -183,7 +196,7 @@ async function renderPriceCalendar(originSkyId, originEntityId, destSkyId, destE
       const isActive   = d.day === activeDate;
       const isCheapest = d.price === minPrice;
       const label      = new Date(d.day + "T00:00:00")
-        .toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+        .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
       return `
         <div class="cal-day${isActive ? " active" : ""}" onclick="navigateToDate('${d.day}')">
           <span class="cal-date">${label}</span>
@@ -215,9 +228,9 @@ window.onload = async function () {
   const destName   = getQueryParam("destName") || dest;
 
   let originSkyId       = getQueryParam("originSkyId")       || origin;
-  let originEntityId    = getQueryParam("originEntityId")     || "";
+  let originEntityId    = getQueryParam("originEntityId")    || "";
   let destSkyId         = getQueryParam("destSkyId")         || dest;
-  let destEntityId      = getQueryParam("destEntityId")       || "";
+  let destEntityId      = getQueryParam("destEntityId")      || "";
   let destHotelEntityId = getQueryParam("destHotelEntityId") || "";
 
   const flightTitle = document.getElementById("flight-section");
@@ -279,21 +292,19 @@ async function fetchFlightData(originSkyId, originEntityId, destSkyId, destEntit
   if (!container) return;
 
   try {
-    const res = await serpApiFetch("google_flights", {
-      departure_id: originSkyId,
-      arrival_id: destSkyId,
-      outbound_date: date,
-      type: "2",
-      currency: "USD",
-      hl: "en",
-      adults: String(passengers)
-    });
-
+    // 1. Try exact date first; if empty, fall back to the whole month (YYYY-MM)
+    let res = await fetch(`/api/flights?origin=${encodeURIComponent(originSkyId)}&dest=${encodeURIComponent(destSkyId)}&date=${encodeURIComponent(date)}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
+    let json = await res.json();
 
-    const data = json.best_flights || json.other_flights;
-    if (!data || data.length === 0) {
+    if (!json.data || json.data.length === 0) {
+      const monthOnly = date.slice(0, 7);
+      res = await fetch(`/api/flights?origin=${encodeURIComponent(originSkyId)}&dest=${encodeURIComponent(destSkyId)}&date=${encodeURIComponent(monthOnly)}`);
+      if (res.ok) json = await res.json();
+    }
+
+    const data = json.data || [];
+    if (data.length === 0) {
       container.innerHTML = `
         <div class="no-results">
           <h3>✈️ No flights found for this route.</h3>
@@ -303,24 +314,41 @@ async function fetchFlightData(originSkyId, originEntityId, destSkyId, destEntit
       return;
     }
 
-    const itineraries = data.map(offer => {
-      const flightLegs = offer.flights || [];
-      const first = flightLegs[0] || {};
-      const last = flightLegs[flightLegs.length - 1] || {};
+    const inrToUsdRate = RATES.INR || 90.58;
 
-      const priceRaw = offer.price || 0;
+    const itineraries = data.map(offer => {
+      const airlineCode = offer.airline || "";
+      const airlineName = AIRLINE_NAMES[airlineCode] || airlineCode || "Airline";
+      const durMin      = offer.duration || offer.duration_to || 0;
+      const depDate     = offer.departure_at ? new Date(offer.departure_at) : null;
+      const arrDate     = depDate ? new Date(depDate.getTime() + durMin * 60000) : null;
+
+      // Travelpayouts returns price in INR (from /api/flights), convert to USD for data-usd switcher
+      const priceINR = offer.price || 0;
+      const priceUSD = priceINR / inrToUsdRate;
 
       return {
-        price: { raw: priceRaw, formatted: `$${priceRaw}` },
+        price: {
+          raw: priceUSD,
+          formatted: `$${priceUSD.toFixed(0)}`,
+        },
+        bookingUrl: offer.link
+          ? `https://www.aviasales.com${offer.link}`
+          : "https://www.aviasales.com",
         legs: [{
-          carriers: { marketing: [{ name: offer.airline || first.airline || "Airline", logoUrl: offer.airline_logo }] },
-          origin: { displayCode: first.departure_airport?.id || originSkyId },
-          destination: { displayCode: last.arrival_airport?.id || destSkyId },
-          stopCount: flightLegs.length > 0 ? flightLegs.length - 1 : 0,
-          durationInMinutes: offer.total_duration || offer.duration || 0,
-          departure: first.departure_airport?.time,
-          arrival: last.arrival_airport?.time
-        }]
+          carriers: {
+            marketing: [{
+              name: `${airlineName}${offer.flight_number ? ` · ${airlineCode}-${offer.flight_number}` : ""}`,
+              logoUrl: airlineCode ? `https://pics.avs.io/60/60/${airlineCode}.png` : "",
+            }],
+          },
+          origin: { displayCode: offer.origin_airport || offer.origin || originSkyId },
+          destination: { displayCode: offer.destination_airport || offer.destination || destSkyId },
+          stopCount: offer.transfers ?? 0,
+          durationInMinutes: durMin,
+          departure: depDate ? depDate.toISOString() : null,
+          arrival: arrDate ? arrDate.toISOString() : null,
+        }],
       };
     });
 
@@ -331,6 +359,7 @@ async function fetchFlightData(originSkyId, originEntityId, destSkyId, destEntit
     }
 
     renderFlightCards(sorted.slice(0, 10), containerId, destSkyId, destEntityId, originSkyId, originEntityId, date);
+    updateTripTotal();
 
   } catch (err) {
     console.error("[flight] Error:", err);
@@ -368,7 +397,7 @@ async function fetchHotels(hotelEntityId, cityName, checkinDate, displayCity) {
 
     if (!res.ok) throw new Error("Could not find hotels for this city.");
 
-    const json = await res.json();
+    const json      = await res.json();
     const hotelList = json.properties || [];
 
     if (hotelList.length === 0) {
@@ -381,16 +410,16 @@ async function fetchHotels(hotelEntityId, cityName, checkinDate, displayCity) {
     }
 
     const hotels = hotelList.slice(0, 9).map(h => {
-       const amount = h.rate_per_night?.extracted_lowest || h.total_rate?.extracted_lowest || 0;
-       const formatted = h.rate_per_night?.lowest || h.total_rate?.lowest || "Call for rates";
-       return {
-         name: h.name,
-         stars: h.extracted_hotel_class || 4,
-         price: { lead: { amount, formatted } },
-         images: h.images?.map(img => img.original_image || img.thumbnail) || [],
-         reviewScore: h.overall_rating ? h.overall_rating.toFixed(1) : undefined,
-         reviewCount: h.reviews || 0
-       };
+      const amount    = h.rate_per_night?.extracted_lowest || h.total_rate?.extracted_lowest || 0;
+      const formatted = h.rate_per_night?.lowest || h.total_rate?.lowest || "Call for rates";
+      return {
+        name: h.name,
+        stars: h.extracted_hotel_class || 4,
+        price: { lead: { amount, formatted } },
+        images: h.images?.map(img => img.original_image || img.thumbnail) || [],
+        reviewScore: h.overall_rating ? h.overall_rating.toFixed(1) : undefined,
+        reviewCount: h.reviews || 0
+      };
     }).filter(h => h.price.lead.amount > 0);
 
     if (hotels.length) {
@@ -417,16 +446,16 @@ function renderFlightCards(itineraries, containerId, destSkyId, destEntityId, or
   if (!container) return;
 
   container.innerHTML = itineraries.map(flight => {
-    const leg      = flight.legs?.[0];
+    const leg = flight.legs?.[0];
     if (!leg) return "";
 
-    const airline  = leg.carriers?.marketing?.[0]?.name    || "Airline";
-    const logo     = leg.carriers?.marketing?.[0]?.logoUrl || "";
-    const origin   = leg.origin?.displayCode               || "–";
-    const dest     = leg.destination?.displayCode          || "–";
-    const stopCount = leg.stopCount || 0;
+    const airline    = leg.carriers?.marketing?.[0]?.name    || "Airline";
+    const logo       = leg.carriers?.marketing?.[0]?.logoUrl || "";
+    const origin     = leg.origin?.displayCode               || "–";
+    const dest       = leg.destination?.displayCode          || "–";
+    const stopCount  = leg.stopCount || 0;
     const stopsLabel = stopCount === 0 ? "Direct" : `${stopCount} stop${stopCount > 1 ? "s" : ""}`;
-    const isDirect = stopCount === 0;
+    const isDirect   = stopCount === 0;
 
     const durMin   = leg.durationInMinutes || 0;
     const duration = `${Math.floor(durMin / 60)}h ${durMin % 60}m`;
@@ -435,7 +464,7 @@ function renderFlightCards(itineraries, containerId, destSkyId, destEntityId, or
     const price    = flight.price?.formatted || `$${(flight.price?.raw || 0).toFixed(0)}`;
     const priceRaw = flight.price?.raw || 0;
 
-    const gFlightsUrl = `https://www.google.com/travel/flights/search?tfs=CBwQAhoeEgoyMDI2LTA0LTE2agwIAhIIL20vMDJtNzNyDAgCEggvbS8wMm03Mw`;
+    const bookingUrl = flight.bookingUrl || "https://www.aviasales.com";
 
     return `
     <div class="flight-card">
@@ -465,7 +494,7 @@ function renderFlightCards(itineraries, containerId, destSkyId, destEntityId, or
 
       <div class="card-footer-row">
         <span class="price-tag" data-usd="${priceRaw}">${price}<sub>/person</sub></span>
-        <a class="action-btn" href="${gFlightsUrl}" target="_blank" rel="noopener">Book Flight ↗</a>
+        <a class="action-btn" href="${bookingUrl}" target="_blank" rel="noopener">Book Flight ↗</a>
       </div>
     </div>`;
   }).join("");
@@ -482,7 +511,7 @@ async function renderHotelCards(hotels, cityName) {
   }));
 
   container.innerHTML = hotels.map((hotel, i) => {
-    const name      = hotel.name    || "Hotel";
+    const name      = hotel.name || "Hotel";
     const starCount = Math.min(hotel.stars || 0, 5);
     const stars     = "★".repeat(starCount) + "☆".repeat(5 - starCount);
     const score     = hotel.reviewScore ? `${hotel.reviewScore}/10` : "";
