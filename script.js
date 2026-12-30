@@ -377,59 +377,30 @@ async function fetchHotels(hotelEntityId, cityName, checkinDate, displayCity) {
   const container = document.getElementById("hotel-results-container");
   if (!container) return;
 
-  const checkout = (() => {
-    const d = new Date(checkinDate);
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split("T")[0];
-  })();
-
-  const destCity = `${getQueryParam("dest")} Airport`;
+  const targetCity = displayCity || cityName || getQueryParam("destName") || getQueryParam("dest");
 
   try {
-    const res = await serpApiFetch("google_hotels", {
-      q: destCity,
-      check_in_date: checkinDate,
-      check_out_date: checkout,
-      currency: "USD",
-      hl: "en",
-      adults: "1"
-    });
+    const res = await fetch(`/api/hotels?city=${encodeURIComponent(targetCity)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    if (!res.ok) throw new Error("Could not find hotels for this city.");
+    const json   = await res.json();
+    const hotels = json.hotels || [];
 
-    const json      = await res.json();
-    const hotelList = json.properties || [];
-
-    if (hotelList.length === 0) {
+    if (hotels.length === 0) {
       container.innerHTML = `
         <div class="no-results">
-          <p>No hotels found for <b>${destCity}</b>.</p>
+          <p>No hotels found for <b>${targetCity}</b>.</p>
           <p style="font-size:.85rem;color:#999;">Try a nearby major city.</p>
         </div>`;
       return;
     }
 
-    const hotels = hotelList.slice(0, 9).map(h => {
-      const amount    = h.rate_per_night?.extracted_lowest || h.total_rate?.extracted_lowest || 0;
-      const formatted = h.rate_per_night?.lowest || h.total_rate?.lowest || "Call for rates";
-      return {
-        name: h.name,
-        stars: h.extracted_hotel_class || 4,
-        price: { lead: { amount, formatted } },
-        images: h.images?.map(img => img.original_image || img.thumbnail) || [],
-        reviewScore: h.overall_rating ? h.overall_rating.toFixed(1) : undefined,
-        reviewCount: h.reviews || 0
-      };
-    }).filter(h => h.price.lead.amount > 0);
+    const prices = hotels.map(h => h.price.lead.amount);
+    averageHotel = prices.reduce((a, b) => a + b, 0) / prices.length;
+    updateTripTotal();
 
-    if (hotels.length) {
-      const prices = hotels.map(h => h.price.lead.amount);
-      averageHotel = prices.reduce((a, b) => a + b, 0) / prices.length;
-      updateTripTotal();
-    }
-
-    renderHotelCards(hotels, destCity);
-
+    renderHotelCards(hotels, targetCity);
+    updateTripTotal();
   } catch (err) {
     console.error("[hotels] Error:", err);
     container.innerHTML = `
